@@ -7,6 +7,7 @@ namespace Kaly\Tasks\Tests;
 use Kaly\Tasks\Connection\PdoConnection;
 use Kaly\Tasks\Connection\TransactionalConnection;
 use Kaly\Tasks\Store\TaskStore;
+use Kaly\Tasks\Store\TaskStoreAdmin;
 use Kaly\Tasks\Tests\Engine\Engine;
 use PDO;
 use PHPUnit\Framework\TestCase;
@@ -24,7 +25,7 @@ abstract class StoreTestCase extends TestCase
 
     private PDO $pdo;
 
-    private TaskStore $store;
+    private TaskStore&TaskStoreAdmin $store;
 
     /**
      * Skips the test when the engine is unavailable.
@@ -68,7 +69,7 @@ abstract class StoreTestCase extends TestCase
     /**
      * The store under test, on the test table.
      */
-    protected function store(): TaskStore
+    protected function store(): TaskStore&TaskStoreAdmin
     {
         return $this->store;
     }

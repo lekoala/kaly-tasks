@@ -29,7 +29,7 @@ use UnexpectedValueException;
  * in WAL mode, with a busy timeout (pdo_sqlite defaults to 60s), and
  * `synchronous=FULL` if a power loss must not lose the last tasks.
  */
-final readonly class SqliteTaskStore implements TaskStore
+final readonly class SqliteTaskStore implements TaskStore, TaskStoreAdmin
 {
     public function __construct(
         private TransactionalConnection $connection,

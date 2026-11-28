@@ -11,6 +11,8 @@ namespace Kaly\Tasks;
  * A waiter only decides when to look again: the task table remains the source
  * of truth. Missing a signal may make a task late, never lose it. A waiter
  * therefore always keeps a fallback poll, even when its signal is reliable.
+ *
+ * @internal Worker idle-wait protocol
  */
 interface IdleWaiter
 {

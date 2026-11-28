@@ -7,7 +7,6 @@ declare(strict_types=1);
 
 use Kaly\Tasks\Connection\PdoConnection;
 use Kaly\Tasks\Store\PostgresNotifyWaiter;
-use Kaly\Tasks\Store\PostgresTaskStore;
 use Kaly\Tasks\TaskRegistry;
 use Kaly\Tasks\Tests\Engine\PostgresEngine;
 use Kaly\Tasks\Worker;
@@ -24,10 +23,6 @@ if (count($arguments) !== 6) {
 [, $engine, $dsn, $table, $maxRuntime, $fallbackMs] = $arguments;
 $engine = new PostgresEngine($dsn);
 $store = $engine->store(new PdoConnection($engine->connect()), $table);
-if (!$store instanceof PostgresTaskStore) {
-    fwrite(STDERR, 'The notify worker needs a PostgreSQL store' . PHP_EOL);
-    exit(1);
-}
 $waiter = PostgresNotifyWaiter::fromDsn($store, $dsn, fallbackMs: (int) $fallbackMs);
 $worker = new Worker($store, new TaskRegistry(), static fn(object $task) => $task(), waiter: $waiter);
 

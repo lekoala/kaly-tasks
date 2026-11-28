@@ -24,7 +24,7 @@ use UnexpectedValueException;
  * Payloads are stored as JSON, not JSONB: the text is kept verbatim, with the
  * key order of PHP arrays and `\u0000` escapes that JSONB would drop or reject.
  */
-final readonly class PostgresTaskStore implements TaskStore
+final readonly class PostgresTaskStore implements TaskStore, TaskStoreAdmin
 {
     // 63 bytes minus the longest index suffix, "_pending"
     private const MAX_TABLE_LENGTH = 55;
@@ -156,6 +156,7 @@ final readonly class PostgresTaskStore implements TaskStore
      * the database clock. Null when none is pending; zero or less means work is
      * due. This bound keeps a deferred task from waiting for the fallback.
      *
+     * @internal Used by PostgresNotifyWaiter
      * @param list<string> $queues
      */
     public function nextDueInMs(array $queues): ?int
@@ -169,10 +170,16 @@ final readonly class PostgresTaskStore implements TaskStore
         foreach ($queues as $queue) {
             StoreValues::assertNoNul($queue, 'The queue name');
         }
-        $placeholders = implode(', ', array_fill(0, count($queues), '?'));
-        $row = $this->connection->fetchAll("SELECT CEIL(EXTRACT(EPOCH FROM (MIN(available_at) - now())) * 1000)::BIGINT AS ms
-            FROM {$this->table}
-            WHERE status = 'pending' AND queue IN ({$placeholders})", $queues)[0] ?? null;
+        $queues = array_values(array_unique($queues));
+        $values = $this->queueValues($queues);
+        $row = $this->connection->fetchAll("SELECT CEIL(EXTRACT(EPOCH FROM (MIN(head.available_at) - now())) * 1000)::BIGINT AS ms
+            FROM (VALUES {$values}) AS subscriptions(queue)
+            CROSS JOIN LATERAL (
+                SELECT available_at FROM {$this->table}
+                WHERE status = 'pending' AND queue = subscriptions.queue
+                ORDER BY available_at
+                LIMIT 1
+            ) AS head", $queues)[0] ?? null;
         $value = $row['ms'] ?? null;
         if ($value === null) {
             return null;
@@ -223,13 +230,22 @@ final readonly class PostgresTaskStore implements TaskStore
         }
         StoreValues::assertNoNul($owner, 'The owner token');
         StoreValues::assertDuration($leaseSeconds, 'The lease', 1);
-        $placeholders = implode(', ', array_fill(0, count($queues), '?'));
+        $queues = array_values(array_unique($queues));
+        $values = $this->queueValues($queues);
+        // Each queue can use the pending index in order. Only the queue heads
+        // are sorted globally, and each subquery locks at most one row.
         $row = $this->connection->fetchAll("WITH next AS (
-                SELECT id FROM {$this->table}
-                WHERE status = 'pending' AND queue IN ({$placeholders}) AND available_at <= now()
-                ORDER BY available_at, id
+                SELECT head.id
+                FROM (VALUES {$values}) AS subscriptions(queue)
+                CROSS JOIN LATERAL (
+                    SELECT id, available_at FROM {$this->table}
+                    WHERE status = 'pending' AND queue = subscriptions.queue AND available_at <= now()
+                    ORDER BY available_at, id
+                    LIMIT 1
+                    FOR UPDATE SKIP LOCKED
+                ) AS head
+                ORDER BY head.available_at, head.id
                 LIMIT 1
-                FOR UPDATE SKIP LOCKED
             )
             UPDATE {$this->table} AS t
             SET status = 'running', owner = ?, attempts = t.attempts + 1,
@@ -238,6 +254,12 @@ final readonly class PostgresTaskStore implements TaskStore
             RETURNING t.id, t.name, t.queue, CAST(t.payload AS TEXT) AS payload, t.attempts, CAST(t.chain AS TEXT) AS chain", [...$queues, $owner, $leaseSeconds])[0] ?? null;
 
         return $row === null ? null : StoreValues::reserved($row, $owner);
+    }
+
+    /** @param non-empty-list<string> $queues */
+    private function queueValues(array $queues): string
+    {
+        return implode(', ', array_fill(0, count($queues), '(CAST(? AS TEXT))'));
     }
 
     public function complete(ReservedTask $task): bool

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Kaly\Tasks\Tests\Engine;
 
 use Kaly\Tasks\Connection\TransactionalConnection;
-use Kaly\Tasks\Store\TaskStore;
+use Kaly\Tasks\Store\MysqlTaskStore;
+use Kaly\Tasks\Store\PostgresTaskStore;
+use Kaly\Tasks\Store\SqliteTaskStore;
 use PDO;
 
 /**
@@ -19,7 +21,7 @@ interface Engine
      */
     public function connect(): PDO;
 
-    public function store(TransactionalConnection $connection, string $table): TaskStore;
+    public function store(TransactionalConnection $connection, string $table): MysqlTaskStore|PostgresTaskStore|SqliteTaskStore;
 
     /**
      * Drops and creates the task table.

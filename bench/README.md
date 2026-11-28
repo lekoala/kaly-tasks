@@ -27,3 +27,11 @@ second fallback.
 
 Results depend on the host, PostgreSQL settings and whether the connection is
 local or remote. Run it on the deployment topology you care about.
+
+## Multi-queue reservation
+
+Run `php bench/reserve.php` with the same PostgreSQL connection settings. The
+script loads 300,000 due tasks into a temporary table and measures actual
+`PostgresTaskStore::reserve()` calls. It reports p50 and p95 over 200 calls
+each for a single queue, several busy queues, a sparse queue alongside an
+empty queue, and an entirely empty subscription.

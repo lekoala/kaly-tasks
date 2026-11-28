@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+- **Breaking:** `TaskStore` now covers dispatch and worker operations.
+  Type administration code against `TaskStoreAdmin` for failed-task management,
+  statistics and purge. All built-in stores implement both interfaces.
+  `schema()` remains available on each built-in store for its own migrations.
+- **Breaking:** the worker's `IdleWaiter` protocol and
+  `PostgresTaskStore::nextDueInMs()` are internal. Configure PostgreSQL
+  notifications through `PostgresNotifyWaiter::fromDsn()`.
+- PostgreSQL reserves across multiple queues with one indexed lookup per queue.
+  It picks the earliest unlocked candidate by availability and ID in a single
+  statement. The notification waiter uses the same index to find the next
+  scheduled task. Existing PostgreSQL queues already have the required index.
+- Run CI weekly with freshly resolved dependencies and include an experimental
+  PHP 8.6 build. Fix the PHPUnit mock expectation for recent PHPStan versions.
+
 ## 0.8.0 - 2026-11-19
 
 - Add opt-in PostgreSQL `LISTEN/NOTIFY` support for low-latency workers. Pass a

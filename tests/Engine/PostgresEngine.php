@@ -15,7 +15,6 @@ use Kaly\Tasks\Connection\DoctrineConnection;
 use Kaly\Tasks\Connection\PdoConnection;
 use Kaly\Tasks\Connection\TransactionalConnection;
 use Kaly\Tasks\Store\PostgresTaskStore;
-use Kaly\Tasks\Store\TaskStore;
 use PDO;
 
 /**
@@ -41,7 +40,7 @@ final readonly class PostgresEngine implements Engine
         return new PDO($this->dsn);
     }
 
-    public function store(TransactionalConnection $connection, string $table): TaskStore
+    public function store(TransactionalConnection $connection, string $table): PostgresTaskStore
     {
         return new PostgresTaskStore($connection, $table);
     }

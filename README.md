@@ -221,6 +221,11 @@ number of task insertions remains linear.
 
 ### Custom stores and the continuation codec
 
+Implement `Kaly\Tasks\Store\TaskStore` for dispatch and worker operations.
+Implement `Kaly\Tasks\Store\TaskStoreAdmin` to expose failed-task management,
+statistics and retention. The built-in stores implement both contracts and
+expose their own `schema()` for migrations.
+
 `Kaly\Tasks\Store\TaskChain` is a public storage codec:
 
 ```php
@@ -339,7 +344,7 @@ dispatch joins the business transaction.
 | | `PostgresTaskStore` | `SqliteTaskStore` | `MysqlTaskStore` |
 |---|---|---|---|
 | Hosts | Any number of hosts | One host | Any number of hosts |
-| Reservation | One statement with `SKIP LOCKED` | One `UPDATE ... RETURNING` | Short transaction with `SKIP LOCKED` |
+| Reservation | One statement with an indexed lookup per queue and `SKIP LOCKED` | One `UPDATE ... RETURNING` | Short transaction with `SKIP LOCKED` |
 | Clock | Database | Host, in whole seconds | Database, UTC microseconds |
 | Requires | PostgreSQL | SQLite 3.38 through pdo_sqlite | MySQL 8.0.16+ / Aurora MySQL v3, InnoDB |
 

@@ -1,6 +1,6 @@
 {
     "name": "lekoala/kaly-tasks",
-    "description": "Durable PostgreSQL, MySQL or SQLite task queue for invocable PHP tasks, with Kaly integration",
+    "description": "Durable PostgreSQL, MySQL or SQLite task queue for invocable PHP tasks",
     "type": "library",
     "license": "MIT",
     "authors": [

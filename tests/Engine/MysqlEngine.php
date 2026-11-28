@@ -15,7 +15,6 @@ use Kaly\Tasks\Connection\DoctrineConnection;
 use Kaly\Tasks\Connection\PdoConnection;
 use Kaly\Tasks\Connection\TransactionalConnection;
 use Kaly\Tasks\Store\MysqlTaskStore;
-use Kaly\Tasks\Store\TaskStore;
 use PDO;
 
 /**
@@ -42,7 +41,7 @@ final readonly class MysqlEngine implements Engine
         return new PDO($this->dsn, $parts['user'], $parts['password'], [PDO::ATTR_EMULATE_PREPARES => false]);
     }
 
-    public function store(TransactionalConnection $connection, string $table): TaskStore
+    public function store(TransactionalConnection $connection, string $table): MysqlTaskStore
     {
         return new MysqlTaskStore($connection, $table);
     }

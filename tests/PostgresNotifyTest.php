@@ -11,7 +11,6 @@ use Kaly\Tasks\EncodedTask;
 use Kaly\Tasks\Store\PostgresNotifyWaiter;
 use Kaly\Tasks\Store\PostgresTaskStore;
 use Kaly\Tasks\Store\ReservedTask;
-use Kaly\Tasks\Store\TaskStats;
 use Kaly\Tasks\Store\TaskStore;
 use Kaly\Tasks\TaskRegistry;
 use Kaly\Tasks\Tests\Engine\OnPostgres;
@@ -34,11 +33,6 @@ final class CountingTaskStore implements TaskStore
     public function __construct(
         private readonly TaskStore $store,
     ) {}
-
-    public function schema(): array
-    {
-        return $this->store->schema();
-    }
 
     public function push(EncodedTask $task, ?DateTimeImmutable $notBefore = null): bool
     {
@@ -69,34 +63,6 @@ final class CountingTaskStore implements TaskStore
     public function recover(): int
     {
         return $this->store->recover();
-    }
-
-    /**
-     * @return list<array{id:int,queue:string,name:string,payload:string,attempts:int,error:string|null,created_at:int,finished_at:int}>
-     */
-    public function failed(int $limit = 50): array
-    {
-        return $this->store->failed($limit);
-    }
-
-    public function retryFailed(int $id): bool
-    {
-        return $this->store->retryFailed($id);
-    }
-
-    public function deleteFailed(int $id): bool
-    {
-        return $this->store->deleteFailed($id);
-    }
-
-    public function stats(?string $queue = null): TaskStats
-    {
-        return $this->store->stats($queue);
-    }
-
-    public function purge(int $olderThanSeconds, ?int $failedOlderThanSeconds = null): int
-    {
-        return $this->store->purge($olderThanSeconds, $failedOlderThanSeconds);
     }
 }
 

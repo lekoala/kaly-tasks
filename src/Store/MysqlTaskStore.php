@@ -19,7 +19,7 @@ use UnexpectedValueException;
  * MySQL 8 task store, also suitable for Aurora MySQL v3 on its writer endpoint.
  * Reservations use a short transaction; payload text is preserved verbatim.
  */
-final readonly class MysqlTaskStore implements TaskStore
+final readonly class MysqlTaskStore implements TaskStore, TaskStoreAdmin
 {
     public function __construct(
         private TransactionalConnection $connection,

@@ -212,7 +212,7 @@ final class WorkerTest extends TestCase
         $store->expects($this->once())->method('reserve')->willReturn($reserved);
         foreach (['fail', 'release', 'complete'] as $method) {
             if ($method === $operation) {
-                $store->expects($this->once())->method($method)->with($reserved, ...$with)->willReturn(true);
+                $store->expects($this->once())->method($method)->with($reserved, ...array_values($with))->willReturn(true);
             } else {
                 $store->expects($this->never())->method($method);
             }

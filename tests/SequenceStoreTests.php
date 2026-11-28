@@ -256,7 +256,7 @@ trait SequenceStoreTests
 
     public function testAddingTheChainColumnPreservesExistingTasks(): void
     {
-        $schema = $this->store()->schema();
+        $schema = $this->engine()->store($this->connection(), self::TABLE)->schema();
         if (preg_match('/\bchain ([A-Z]+)/', $schema[0], $matches) !== 1) {
             throw new LogicException('The schema must declare its continuation column');
         }
