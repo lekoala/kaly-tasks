@@ -128,12 +128,12 @@ final class PostgresNotifyWaiter implements IdleWaiter
 
     public function wait(array $queues, int $limitMs): bool
     {
-        if ($this->stopping) {
+        if ($this->isStopping()) {
             return false;
         }
         $wasListening = $this->listener !== null;
         $this->start();
-        if ($this->stopping) {
+        if ($this->isStopping()) {
             return false;
         }
         $listening = $this->listener !== null;
@@ -170,7 +170,7 @@ final class PostgresNotifyWaiter implements IdleWaiter
 
         $deadline = microtime(true) + ($waitMs / 1000);
         while (microtime(true) < $deadline) {
-            if ($this->stopping) {
+            if ($this->isStopping()) {
                 return false;
             }
             $remainingMs = max(0, (int) ceil(($deadline - microtime(true)) * 1000));
@@ -193,6 +193,15 @@ final class PostgresNotifyWaiter implements IdleWaiter
             }
         }
         return false;
+    }
+
+    /**
+     * Reads the stop flag through a method boundary: signal handlers are
+     * asynchronous, so the value is intentionally re-read at each wait slice.
+     */
+    private function isStopping(): bool
+    {
+        return $this->stopping;
     }
 
     public function stop(): void
