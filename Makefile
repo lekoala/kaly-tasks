@@ -1,5 +1,5 @@
 PHP ?= php
-COMPOSER ?= composer
+COMPOSER_BIN ?= composer
 MAGO ?= vendor/bin/mago
 PHPSTAN ?= vendor/bin/phpstan
 PHPUNIT ?= vendor/bin/phpunit
@@ -20,10 +20,10 @@ help:
 	@echo make format        Rewrite PHP files with Mago
 
 install:
-	$(COMPOSER) install --no-interaction --no-progress --prefer-dist
+	$(COMPOSER_BIN) install --no-interaction --no-progress --prefer-dist
 
 update:
-	$(COMPOSER) update --no-interaction --no-progress --prefer-dist
+	$(COMPOSER_BIN) update --no-interaction --no-progress --prefer-dist
 
 check: format-check lint phpstan
 
