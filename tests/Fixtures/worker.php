@@ -5,6 +5,7 @@
 declare(strict_types=1);
 
 use Kaly\Di\Container;
+use Kaly\Di\Definitions;
 use Kaly\Di\Injector;
 use Kaly\Tasks\Connection\PdoConnection;
 use Kaly\Tasks\TaskRegistry;
@@ -31,7 +32,8 @@ $engine = match ($engine) {
 };
 $registry = (new TaskRegistry())->register('test.log', LogTask::class);
 $store = $engine->store(new PdoConnection($engine->connect()), $table);
-$worker = new Worker($store, $registry, (new Injector(new Container([PDO::class => $engine->connect()])))->invoke(...));
+$container = new Container(Definitions::create()->instance(PDO::class, $engine->connect()));
+$worker = new Worker($store, $registry, (new Injector($container))->invoke(...));
 
 // Signals readiness, then starts with the other workers
 touch($barrier . '/ready-' . getmypid());

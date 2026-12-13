@@ -23,6 +23,12 @@ When making a breaking change:
 
 The goal before 1.0 is to converge toward the smallest, clearest, most durable public surface possible.
 
+## Development commands
+
+Use the root `Makefile` as the development task catalog: `make test` is the full
+gate, `make test-sqlite` the local fast path, and `make help` lists the tasks.
+Composer installs and updates dependencies but does not own task scripts.
+
 ## Style
 
 - Declare class constants first, then properties, then methods, starting with
