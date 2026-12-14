@@ -15,6 +15,9 @@
   scheduled task. Existing PostgreSQL queues already have the required index.
 - Run CI weekly with freshly resolved dependencies and include an experimental
   PHP 8.6 build. Fix the PHPUnit mock expectation for recent PHPStan versions.
+- Use kaly-di 0.7 in tests and examples, move development tasks from Composer
+  scripts to the root `Makefile`, and keep the tree compatible with current
+  Mago tooling.
 
 ## 0.8.0 - 2026-11-19
 

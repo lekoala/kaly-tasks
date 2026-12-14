@@ -79,7 +79,7 @@ final class WorkerTest extends TestCase
             }
         }
         $registry = (new TaskRegistry())->register('test.record', RecordTask::class, retry: new RetryPolicy(maxAttempts: 2));
-        $container = new Container(Definitions::create()->set(Journal::class, new Journal()));
+        $container = new Container(Definitions::create()->instance(Journal::class, new Journal()));
         $worker = new Worker($store, $registry, (new Injector($container))->invoke(...));
 
         try {
@@ -105,7 +105,7 @@ final class WorkerTest extends TestCase
             }
         }
         $registry = (new TaskRegistry())->register('test.record', RecordTask::class, retry: new RetryPolicy(maxAttempts: 2));
-        $container = new Container(Definitions::create()->set(Journal::class, new Journal()));
+        $container = new Container(Definitions::create()->instance(Journal::class, new Journal()));
         $worker = new Worker($store, $registry, (new Injector($container))->invoke(...), new ThrowingLogger());
 
         $this->assertSame(1, $worker->run(new WorkerOptions(timeout: 0, maxTasks: 1)));
@@ -119,7 +119,7 @@ final class WorkerTest extends TestCase
         $store->expects($this->once())->method('reserve')->willReturn($reserved);
         $store->expects($this->once())->method('complete')->with($reserved)->willReturn(false);
         $registry = (new TaskRegistry())->register('test.record', RecordTask::class);
-        $container = new Container(Definitions::create()->set(Journal::class, new Journal()));
+        $container = new Container(Definitions::create()->instance(Journal::class, new Journal()));
         $worker = new Worker($store, $registry, (new Injector($container))->invoke(...), new ThrowingLogger());
 
         $this->assertSame(1, $worker->run(new WorkerOptions(timeout: 0, maxTasks: 1, sleepMs: 0, stopWhenEmpty: true)));
@@ -194,7 +194,7 @@ final class WorkerTest extends TestCase
         $store->expects($this->once())->method('reserve')->with(['high'])->willReturn($reserved);
         $store->expects($this->once())->method('complete')->with($reserved)->willReturn(true);
         $registry = (new TaskRegistry())->register('test.record', RecordTask::class);
-        $container = new Container(Definitions::create()->set(Journal::class, new Journal()));
+        $container = new Container(Definitions::create()->instance(Journal::class, new Journal()));
         $worker = new Worker($store, $registry, (new Injector($container))->invoke(...));
 
         $this->assertSame(1, $worker->run(new WorkerOptions(queues: ['high', 'low'], timeout: 0, maxTasks: 1, prioritizeQueues: true)));
@@ -225,7 +225,7 @@ final class WorkerTest extends TestCase
         $registry = (new TaskRegistry())
             ->register('test.record', RecordTask::class, retry: new RetryPolicy(maxAttempts: 3, delay: 10, maxDelay: 60))
             ->register('test.failing', FailingTask::class, retry: new RetryPolicy(maxAttempts: 3, delay: 10, maxDelay: 60));
-        $container = new Container(Definitions::create()->set(Journal::class, $journal));
+        $container = new Container(Definitions::create()->instance(Journal::class, $journal));
         $worker = new Worker($store, $registry, (new Injector($container))->invoke(...), around: $around);
 
         $this->assertSame(1, $worker->run(new WorkerOptions(timeout: 0, maxTasks: 1)));

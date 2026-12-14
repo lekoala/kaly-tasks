@@ -27,7 +27,7 @@ final class DatabaseTaskDispatcherTest extends StoreTestCase
     public function testSequenceCommitsAndRollsBackWithItsApplicationTransaction(): void
     {
         $registry = (new TaskRegistry())->register('test.record', RecordTask::class);
-        $container = new Container(Definitions::create()->set(
+        $container = new Container(Definitions::create()->instance(
             TaskSequenceDispatcher::class,
             new DatabaseTaskDispatcher($this->store(), $registry),
         ));
@@ -111,10 +111,14 @@ final class DatabaseTaskDispatcherTest extends StoreTestCase
 
     public function testScheduledDispatchCommitsAndRollsBackWithTheApplication(): void
     {
-        $container = new Container(Definitions::create()->set(
-            ScheduledTaskDispatcher::class,
-            new DatabaseTaskDispatcher($this->store(), (new TaskRegistry())->register('test.record', RecordTask::class)),
-        )->alias(TaskDispatcher::class, ScheduledTaskDispatcher::class));
+        $container = new Container(
+            Definitions::create()
+                ->instance(
+                    ScheduledTaskDispatcher::class,
+                    new DatabaseTaskDispatcher($this->store(), (new TaskRegistry())->register('test.record', RecordTask::class)),
+                )
+                ->alias(TaskDispatcher::class, ScheduledTaskDispatcher::class),
+        );
         $tasks = $container->get(ScheduledTaskDispatcher::class);
         $this->assertSame($tasks, $container->get(TaskDispatcher::class));
         $notBefore = new DateTimeImmutable('+1 hour');

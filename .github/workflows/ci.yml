@@ -63,9 +63,9 @@ jobs:
           tools: composer:v2
 
       - if: github.event_name != 'schedule'
-        run: composer install --no-interaction --no-progress --prefer-dist
+        run: make install
 
       - if: github.event_name == 'schedule'
-        run: composer update --no-interaction --no-progress --prefer-dist
+        run: make update
 
-      - run: composer test
+      - run: make test

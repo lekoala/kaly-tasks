@@ -29,7 +29,7 @@
         "carthage-software/mago": "^1.63.2",
         "cycle/database": "^2.11",
         "doctrine/dbal": "^4.2",
-        "lekoala/kaly-di": "^0.4",
+        "lekoala/kaly-di": "^0.7",
         "phpstan/phpstan": "^2.3",
         "phpunit/phpunit": "^12"
     },
@@ -54,19 +54,6 @@
     },
     "config": {
         "sort-packages": true
-    },
-    "scripts": {
-        "test": [
-            "@phpunit",
-            "@phpstan",
-            "@mago:lint",
-            "@format:check"
-        ],
-        "phpunit": "@php -d zend.assertions=1 vendor/bin/phpunit",
-        "phpstan": "phpstan analyse src tests --memory-limit=-1",
-        "mago:lint": "mago lint --minimum-report-level warning",
-        "format:check": "mago fmt --check",
-        "fmt": "mago fmt"
     },
     "prefer-stable": true
 }

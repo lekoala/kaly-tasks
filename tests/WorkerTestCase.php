@@ -132,10 +132,10 @@ abstract class WorkerTestCase extends StoreTestCase
             ->register('test.failing', FailingTask::class, retry: new RetryPolicy(maxAttempts: 3, delay: 0));
         $container = new Container(
             Definitions::create()
-                ->set(Journal::class, $this->journal)
-                ->set(PDO::class, $this->pdo())
+                ->instance(Journal::class, $this->journal)
+                ->instance(PDO::class, $this->pdo())
                 // Lets a task stop the running worker
-                ->set(Worker::class, fn(): Worker => $this->worker),
+                ->factory(Worker::class, fn(): Worker => $this->worker),
         );
         $this->worker = new Worker($this->store(), $this->registry, (new Injector($container))->invoke(...), $this->logger);
         $this->tasks = new DatabaseTaskDispatcher($this->store(), $this->registry);

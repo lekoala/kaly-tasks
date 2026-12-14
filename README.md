@@ -457,14 +457,14 @@ use Kaly\Tasks\TaskRegistry;
 use Kaly\Tasks\TaskSequenceDispatcher;
 
 $app->configure(fn(Definitions $di) => $di
-    ->set(TaskRegistry::class, static fn() => (new TaskRegistry())
+    ->factory(TaskRegistry::class, static fn() => (new TaskRegistry())
         ->register('documents.generate-pdf', GeneratePdf::class)
         ->register('support.process-webhook', ProcessWebhook::class,
             queue: 'support',
             retry: new RetryPolicy(maxAttempts: 8, delay: 30),
             deduplicateBy: 'eventId',
         ))
-    ->set(ScheduledTaskDispatcher::class, static fn(ContainerInterface $c) => new DatabaseTaskDispatcher(
+    ->factory(ScheduledTaskDispatcher::class, static fn(ContainerInterface $c) => new DatabaseTaskDispatcher(
         new PostgresTaskStore(new DoctrineConnection($c->get(EntityManagerInterface::class)->getConnection())),
         $c->get(TaskRegistry::class),
     ))
@@ -839,8 +839,8 @@ metrics or a console command.
 ## Tests
 
 ```bash
-docker compose up -d   # PostgreSQL on port 55432, MySQL on port 53306
-composer test
+make docker-up   # PostgreSQL on port 55432, MySQL on port 53306
+make test
 ```
 
 Every suite runs against all three stores. The SQLite tests use temporary files
@@ -855,7 +855,7 @@ transaction rollback, locked rows and stale owners.
 To run only the local SQLite tests:
 
 ```bash
-KALY_TASKS_PGSQL_DSN="" KALY_TASKS_MYSQL_DSN="" composer test
+make test-sqlite
 ```
 
 The default DSNs expect Docker on ports 55432 (PostgreSQL) and 53306 (MySQL).
