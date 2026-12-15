@@ -6,9 +6,11 @@ namespace Kaly\Tasks\Tests;
 
 use DateTimeImmutable;
 use InvalidArgumentException;
+use Kaly\Tasks\Connection\PdoConnection;
 use Kaly\Tasks\EncodedTask;
 use Kaly\Tasks\Store\ReservedTask;
 use Kaly\Tasks\Store\SqliteTaskStore;
+use Kaly\Tasks\Store\TaskStore;
 use Kaly\Tasks\TaskRegistry;
 use Kaly\Tasks\Tests\Fixtures\Priority;
 use Kaly\Tasks\Tests\Fixtures\TypedTask;
@@ -167,6 +169,16 @@ abstract class TaskStoreTestCase extends StoreTestCase
     {
         $this->store()->push(new EncodedTask('past', 'default', '{}'), new DateTimeImmutable('2000-01-01T00:00:00Z'));
         $this->assertSame('past', $this->reserve()?->name);
+    }
+
+    public function testAvailabilityIsInclusiveAtTheStoreClock(): void
+    {
+        [$store, $now, $nextTick] = $this->storeWithPinnedClock();
+        $store->push(new EncodedTask('future', 'default', '{}'), notBefore: $nextTick);
+        $this->assertNull($store->reserve(['default'], 'owner-before', 60));
+
+        $store->push(new EncodedTask('due', 'default', '{}'), notBefore: $now);
+        $this->assertSame('due', $store->reserve(['default'], 'owner-at', 60)?->name);
     }
 
     public function testEquivalentInstantsHaveTheSameAvailability(): void
@@ -445,6 +457,18 @@ abstract class TaskStoreTestCase extends StoreTestCase
         $this->assertSame('Timeout', $this->row($task->id)['last_error']);
     }
 
+    public function testZeroDelayRetryIsImmediatelyReservable(): void
+    {
+        [$store] = $this->storeWithPinnedClock();
+        $store->push(new EncodedTask('retry', 'default', '{}'));
+        $first = $store->reserve(['default'], 'owner-a', 60);
+        $this->assertNotNull($first);
+
+        $this->assertTrue($store->release($first, delaySeconds: 0, error: 'Retry'));
+        $retry = $store->reserve(['default'], 'owner-b', 60);
+        $this->assertSame([$first->id, 2], [$retry?->id, $retry?->attempts]);
+    }
+
     public function testRecoversExpiredLeasesOnly(): void
     {
         $this->store()->push(new EncodedTask('a', 'default', '{}'));
@@ -462,6 +486,19 @@ abstract class TaskStoreTestCase extends StoreTestCase
         $this->assertFalse($this->store()->complete($crashed), 'The crashed owner lost the task');
         $this->assertNotNull($alive);
         $this->assertTrue($this->store()->complete($alive));
+    }
+
+    public function testRecoveryRequiresTheStoreClockToBeStrictlyPastTheLease(): void
+    {
+        [$store] = $this->storeWithPinnedClock();
+        $store->push(new EncodedTask('leased', 'default', '{}'));
+        $this->assertNotNull($store->reserve(['default'], 'owner-a', leaseSeconds: 60));
+
+        $this->age(60);
+        $this->assertSame(0, $store->recover(), 'The lease ends at the pinned clock');
+
+        $this->age(1);
+        $this->assertSame(1, $store->recover(), 'The lease now ends before the pinned clock');
     }
 
     public function testFailedTasksCanBeListedAndRetried(): void
@@ -547,5 +584,17 @@ abstract class TaskStoreTestCase extends StoreTestCase
 
         $this->assertFalse($this->store()->push(new EncodedTask('a', 'default', '{}', 'event-1')));
         $this->assertTrue($this->store()->retryFailed($task->id));
+    }
+
+    /**
+     * @return array{TaskStore, DateTimeImmutable, DateTimeImmutable}
+     */
+    private function storeWithPinnedClock(): array
+    {
+        $pdo = $this->pdo();
+        $engine = $this->engine();
+        ['now' => $now, 'nextTick' => $nextTick] = $engine->pinClock($pdo);
+        // The clock is connection-local; use the same handle even in adapter suites.
+        return [$engine->store(new PdoConnection($pdo), self::TABLE), $now, $nextTick];
     }
 }

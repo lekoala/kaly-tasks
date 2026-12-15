@@ -12,8 +12,8 @@ use Kaly\Tasks\EncodedTask;
  *
  * A task is `pending`, then `running` under a lease held by an owner token,
  * then `done` or `failed`. Settling a task (complete, release, fail) only
- * applies while the caller still owns it: after its lease expired and another
- * worker took it, a late owner changes nothing. Delivery is at least once.
+ * applies while the caller still owns it: expiry alone does not revoke
+ * ownership, but recovery does. Delivery is at least once.
  *
  * Task names, queue names, deduplication keys and owner tokens must not contain
  * NUL bytes: stores reject them with InvalidArgumentException before SQL runs.
@@ -22,8 +22,8 @@ use Kaly\Tasks\EncodedTask;
 interface TaskStore
 {
     /**
-     * With no date, availability uses the database clock. A date in the past is
-     * immediately eligible; a future date is a lower bound, not an execution promise.
+     * With no date, availability uses the store clock. A pending task is eligible
+     * at or after its stored availability, not guaranteed to run at that instant.
      * Stores normalize dates to UTC and round up when precision is limited.
      * Deduplication never changes an existing task's availability or payload.
      * The task may carry a flat continuation; only its first step may deduplicate.
@@ -54,14 +54,15 @@ interface TaskStore
     public function complete(ReservedTask $task): bool;
 
     /**
-     * Makes the task available again after `$delaySeconds`.
+     * Makes the task available again after `$delaySeconds` elapsed seconds on the store clock.
      */
     public function release(ReservedTask $task, int $delaySeconds, string $error): bool;
 
     public function fail(ReservedTask $task, string $error): bool;
 
     /**
-     * Makes running tasks whose lease expired available again.
+     * Clears ownership and makes running tasks available again when the store
+     * clock is strictly past their lease end.
      *
      * @return int The number of recovered tasks
      */

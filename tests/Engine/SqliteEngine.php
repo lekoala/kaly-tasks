@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Kaly\Tasks\Tests\Engine;
 
+use DateTimeImmutable;
 use Kaly\Tasks\Connection\PdoConnection;
 use Kaly\Tasks\Connection\TransactionalConnection;
 use Kaly\Tasks\Store\SqliteTaskStore;
@@ -52,6 +53,15 @@ final readonly class SqliteEngine implements Engine
             $table,
             $seconds,
         ));
+    }
+
+    public function pinClock(PDO $pdo): array
+    {
+        $unixSeconds = 2_000_000_000;
+        $clock = static fn(): int => $unixSeconds;
+        $pdo->sqliteCreateFunction('unixepoch', $clock, 0);
+        $now = new DateTimeImmutable("@{$unixSeconds}");
+        return ['now' => $now, 'nextTick' => $now->modify('+1 second')];
     }
 
     public function arguments(): array

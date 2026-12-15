@@ -9,6 +9,7 @@ use Cycle\Database\Config\DatabaseConfig;
 use Cycle\Database\Config\MySQL\TcpConnectionConfig;
 use Cycle\Database\Config\MySQLDriverConfig;
 use Cycle\Database\DatabaseManager;
+use DateTimeImmutable;
 use Doctrine\DBAL\DriverManager;
 use Kaly\Tasks\Connection\CycleConnection;
 use Kaly\Tasks\Connection\DoctrineConnection;
@@ -58,6 +59,14 @@ final readonly class MysqlEngine implements Engine
     {
         $pdo->exec(sprintf("UPDATE %s SET lease_until = lease_until - INTERVAL %2\$d SECOND, available_at = available_at - INTERVAL %2\$d SECOND,
             finished_at = finished_at - INTERVAL %2\$d SECOND", $table, $seconds));
+    }
+
+    public function pinClock(PDO $pdo): array
+    {
+        $unixSeconds = 2_000_000_000;
+        $pdo->exec("SET timestamp = {$unixSeconds}");
+        $now = new DateTimeImmutable("@{$unixSeconds}");
+        return ['now' => $now, 'nextTick' => $now->modify('+1 microsecond')];
     }
 
     public function arguments(): array
