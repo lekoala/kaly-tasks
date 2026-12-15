@@ -9,8 +9,6 @@ use Kaly\Tasks\Connection\PdoConnection;
 use Kaly\Tasks\Connection\TransactionalConnection;
 use Kaly\Tasks\Store\SqliteTaskStore;
 use PDO;
-use ReflectionMethod;
-use RuntimeException;
 
 /**
  * A SQLite file in WAL mode: a real file, so that several processes share it.
@@ -29,17 +27,7 @@ final readonly class SqliteEngine implements Engine
     public function connect(): PDO
     {
         // Busy timeout below the pdo_sqlite default of 60s: a stuck test fails sooner
-        $dsn = 'sqlite:' . $this->path;
-        $options = [PDO::ATTR_TIMEOUT => 30];
-        if (PHP_VERSION_ID >= 80_400) {
-            $connect = new ReflectionMethod(PDO::class, 'connect');
-            $pdo = $connect->invoke(null, $dsn, null, null, $options);
-            if (!$pdo instanceof PDO) {
-                throw new RuntimeException('PDO::connect() did not return a connection');
-            }
-        } else {
-            $pdo = new PDO($dsn, options: $options);
-        }
+        $pdo = new PDO('sqlite:' . $this->path, options: [PDO::ATTR_TIMEOUT => 30]);
         $pdo->exec('PRAGMA journal_mode = WAL');
         return $pdo;
     }
@@ -71,12 +59,7 @@ final readonly class SqliteEngine implements Engine
     {
         $unixSeconds = 2_000_000_000;
         $clock = static fn(): int => $unixSeconds;
-        $register = [$pdo, 'createFunction'];
-        if (is_callable($register)) {
-            $register('unixepoch', $clock, 0);
-        } else {
-            $pdo->sqliteCreateFunction('unixepoch', $clock, 0);
-        }
+        $pdo->sqliteCreateFunction('unixepoch', $clock, 0);
         $now = new DateTimeImmutable("@{$unixSeconds}");
         return ['now' => $now, 'nextTick' => $now->modify('+1 second')];
     }
