@@ -42,8 +42,8 @@ $tasks->dispatch(new SendReminder($appointmentId), notBefore: $reminderDate);
 ```
 
 `notBefore` is an optional `DateTimeImmutable` lower bound. Without it, dispatch
-is immediate; a past date is immediately eligible. A future task cannot be
-reserved before its deadline, but polling and worker load may make it run later.
+is immediate. A pending task is eligible when the store clock reaches or passes
+its stored availability (`available_at`), but polling and worker load may make it run later.
 `stopWhenEmpty` stops when nothing is due, even if future tasks remain queued.
 
 The application expresses business dates with its injected PSR-20 clock. The
@@ -276,10 +276,10 @@ continuations remain. No new indexes or statuses are needed.
 - **At least once.** A task runs until it succeeds, fails for good, or exceeds
   its attempts. After a crash, a task may run again: tasks must be idempotent.
 - **Leases with owner tokens.** A reserved task belongs to one worker for the
-  lease duration. Settlement requires ownership, not a live lease: a worker
-  finishing after its deadline can still record its result until `recover()`
-  invalidates the reservation. Recovery clears the owner, and a new reservation
-  gets a new token, so the late worker's settlement then changes nothing.
+  lease duration, in elapsed seconds. `recover()` can reclaim a lease only
+  when the store clock is strictly past `lease_until`. Expiry alone does not
+  revoke ownership: a worker can still settle until recovery clears its token,
+  even if nobody has reserved the task again yet.
   A lease does not stop a live worker, so two runs may exceptionally overlap.
   Keeping `timeout < lease` helps prevent overlap; it is not a condition for
   accepting settlement.
@@ -471,6 +471,9 @@ $app->configure(fn(Definitions $di) => $di
     ->alias(TaskDispatcher::class, ScheduledTaskDispatcher::class)
     ->alias(TaskSequenceDispatcher::class, ScheduledTaskDispatcher::class));
 ```
+
+Retry delays are elapsed seconds on the store clock (whole seconds in SQLite).
+`RetryLater` overrides the backoff for one retry, not the attempt budget.
 
 A persistable task has only public promoted constructor parameters, typed
 `int`, `float`, `string`, `bool`, `array` (of scalars, null and arrays) or a
@@ -736,8 +739,9 @@ $store->purge(
 );
 ```
 
-- Retention is the deduplication window. It counts from the moment a task
-  finished, not from its dispatch, plus the time until the next purge runs.
+- Retention is measured in elapsed seconds on the store clock, starting when
+  the task finished, not when it was dispatched. The deduplication window
+  lasts until the next purge after that threshold.
 - Pending and running tasks always keep their key: a task scheduled months
   ahead holds it until it finishes and is purged.
 - Purging failed tasks is a separate decision. Keep them while someone reviews

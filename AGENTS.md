@@ -29,6 +29,10 @@ Use the root `Makefile` as the development task catalog: `make test` is the full
 gate, `make test-sqlite` the local fast path, and `make help` lists the tasks.
 Composer installs and updates dependencies but does not own task scripts.
 
+Review exact store-clock boundaries: availability is inclusive and lease recovery is strict.
+Treat task durations as elapsed seconds, not civil days.
+Treat Mago `Help` findings as advisory, not instructions to rewrite clear code.
+
 ## Style
 
 - Declare class constants first, then properties, then methods, starting with

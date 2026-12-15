@@ -32,6 +32,8 @@ no-ini-set = { enabled = false }
 no-shorthand-ternary = { enabled = false }
 # Disabled: low-value style (temporary variable aids phpstan @var)
 inline-variable-return = { enabled = false }
+# Flags exclusive branches such as PostgresNotifyWaiter::notifierFor.
+no-else-clause = { enabled = false }
 # Disabled: chained assignment is intentional here (cookies snapshot)
 no-multi-assignments = { enabled = false }
 cyclomatic-complexity = { threshold = 150 }

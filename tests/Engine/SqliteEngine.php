@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Kaly\Tasks\Tests\Engine;
 
+use DateTimeImmutable;
 use Kaly\Tasks\Connection\PdoConnection;
 use Kaly\Tasks\Connection\TransactionalConnection;
 use Kaly\Tasks\Store\SqliteTaskStore;
 use PDO;
+use Pdo\Sqlite;
 
 /**
  * A SQLite file in WAL mode: a real file, so that several processes share it.
@@ -26,7 +28,9 @@ final readonly class SqliteEngine implements Engine
     public function connect(): PDO
     {
         // Busy timeout below the pdo_sqlite default of 60s: a stuck test fails sooner
-        $pdo = new PDO('sqlite:' . $this->path, options: [PDO::ATTR_TIMEOUT => 30]);
+        $dsn = 'sqlite:' . $this->path;
+        $options = [PDO::ATTR_TIMEOUT => 30];
+        $pdo = PHP_VERSION_ID >= 80_400 ? PDO::connect($dsn, options: $options) : new PDO($dsn, options: $options);
         $pdo->exec('PRAGMA journal_mode = WAL');
         return $pdo;
     }
@@ -52,6 +56,19 @@ final readonly class SqliteEngine implements Engine
             $table,
             $seconds,
         ));
+    }
+
+    public function pinClock(PDO $pdo): array
+    {
+        $unixSeconds = 2_000_000_000;
+        $clock = static fn(): int => $unixSeconds;
+        if ($pdo instanceof Sqlite) {
+            $pdo->createFunction('unixepoch', $clock, 0);
+        } else {
+            $pdo->sqliteCreateFunction('unixepoch', $clock, 0);
+        }
+        $now = new DateTimeImmutable("@{$unixSeconds}");
+        return ['now' => $now, 'nextTick' => $now->modify('+1 second')];
     }
 
     public function arguments(): array

@@ -9,6 +9,7 @@ use Cycle\Database\Config\DatabaseConfig;
 use Cycle\Database\Config\Postgres\TcpConnectionConfig;
 use Cycle\Database\Config\PostgresDriverConfig;
 use Cycle\Database\DatabaseManager;
+use DateTimeImmutable;
 use Doctrine\DBAL\DriverManager;
 use Kaly\Tasks\Connection\CycleConnection;
 use Kaly\Tasks\Connection\DoctrineConnection;
@@ -57,6 +58,17 @@ final readonly class PostgresEngine implements Engine
     {
         $pdo->exec(sprintf("UPDATE %s SET lease_until = lease_until - INTERVAL '%2\$d seconds', available_at = available_at - INTERVAL '%2\$d seconds',
             finished_at = finished_at - INTERVAL '%2\$d seconds'", $table, $seconds));
+    }
+
+    public function pinClock(PDO $pdo): array
+    {
+        $pdo->beginTransaction();
+        $statement = $pdo->query('SELECT now()');
+        assert($statement !== false);
+        $timestamp = $statement->fetchColumn();
+        assert(is_string($timestamp));
+        $now = new DateTimeImmutable($timestamp);
+        return ['now' => $now, 'nextTick' => $now->modify('+1 microsecond')];
     }
 
     public function arguments(): array

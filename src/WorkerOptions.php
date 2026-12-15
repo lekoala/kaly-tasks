@@ -7,7 +7,7 @@ namespace Kaly\Tasks;
 use InvalidArgumentException;
 
 /**
- * How a worker polls, leases and recycles itself. Durations are in seconds.
+ * How a worker polls, leases and recycles itself. Durations are elapsed seconds, except `sleepMs`.
  */
 final readonly class WorkerOptions
 {
